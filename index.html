@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Horizonte Artificial iPhone</title>
+
+<style>
+html, body {
+    margin: 0;
+    padding: 0;
+    background: black;
+    overflow: hidden;
+    font-family: Arial, sans-serif;
+    color: #00ffcc;
+}
+
+video {
+    position: fixed;
+    width: 100vw;
+    height: 100vh;
+    object-fit: cover;
+    z-index: 1;
+}
+
+/* Contenedor HUD */
+#hud {
+    position: fixed;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+}
+
+/* Horizonte artificial */
+#horizon {
+    position: absolute;
+    width: 200vw;
+    height: 2px;
+    background: white;
+    top: 50%;
+    left: -50vw;
+    transform-origin: center;
+}
+
+/* Norte y Sur */
+#north, #south {
+    position: absolute;
+    width: 2px;
+    height: 100vh;
+    top: 0;
+}
+
+#north {
+    background: red;
+}
+
+#south {
+    background: yellow;
+}
+
+/* Escala vertical */
+#vscale {
+    position: absolute;
+    right: 10px;
+    top: 50%;
+    height: 60%;
+    width: 40px;
+    border-left: 2px solid #00ffcc;
+    transform: translateY(-50%);
+}
+
+#vindicator {
+    position: absolute;
+    left: -6px;
+    width: 12px;
+    height: 2px;
+    background: #00ffcc;
+}
+
+/* Escala horizontal */
+#hscale {
+    position: absolute;
+    bottom: 10px;
+    left: 50%;
+    width: 60%;
+    height: 40px;
+    border-top: 2px solid #00ffcc;
+    transform: translateX(-50%);
+}
+
+#hindicator {
+    position: absolute;
+    top: -6px;
+    width: 2px;
+    height: 12px;
+    background: #00ffcc;
+}
+
+/* Texto */
+#data {
+    position: absolute;
+    top: 10px;
+    left: 10px;
+    background: rgba(0,0,0,0.6);
+    padding: 8px;
+    font-size: 14px;
+}
+
+button {
+    position: fixed;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 3;
+    padding: 12px 20px;
+    font-size: 16px;
+    border-radius: 8px;
+    border: none;
+    background: #00ffcc;
+    color: black;
+}
+</style>
+</head>
+
+<body>
+
+<button id="start">Iniciar</button>
+<video id="video" autoplay playsinline></video>
+
+<div id="hud">
+    <div id="horizon"></div>
+
+    <div id="north"></div>
+    <div id="south"></div>
+
+    <div id="vscale">
+        <div id="vindicator"></div>
+    </div>
+
+    <div id="hscale">
+        <div id="hindicator"></div>
+    </div>
+
+    <div id="data">
+        α: <span id="alpha">--</span>°<br>
+        β: <span id="beta">--</span>°<br>
+        γ: <span id="gamma">--</span>°
+    </div>
+</div>
+
+<script>
+const video = document.getElementById("video");
+const start = document.getElementById("start");
+
+const alphaEl = document.getElementById("alpha");
+const betaEl = document.getElementById("beta");
+const gammaEl = document.getElementById("gamma");
+
+const horizon = document.getElementById("horizon");
+const north = document.getElementById("north");
+const south = document.getElementById("south");
+const vind = document.getElementById("vindicator");
+const hind = document.getElementById("hindicator");
+
+start.onclick = async () => {
+
+    // Cámara
+    const stream = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" } }
+    });
+    video.srcObject = stream;
+
+    // Permisos sensores iOS
+    if (typeof DeviceOrientationEvent.requestPermission === "function") {
+        const res = await DeviceOrientationEvent.requestPermission();
+        if (res !== "granted") return;
+    }
+
+    window.addEventListener("deviceorientation", e => {
+        if (e.alpha == null) return;
+
+        const alpha = e.alpha;
+        const beta = Math.max(-90, Math.min(90, e.beta));
+        const gamma = e.gamma;
+
+        alphaEl.textContent = alpha.toFixed(1);
+        betaEl.textContent = beta.toFixed(1);
+        gammaEl.textContent = gamma.toFixed(1);
+
+        /* Horizonte artificial */
+        horizon.style.transform =
+            `translateY(${beta * 2}px) rotate(${gamma}deg)`;
+
+        /* Escala vertical (Beta) */
+        const vpos = 50 - beta / 180 * 100;
+        vind.style.top = `${vpos}%`;
+
+        /* Escala horizontal (Alpha) */
+        const hpos = (alpha / 360) * 100;
+        hind.style.left = `${hpos}%`;
+
+        /* Norte y Sur */
+        north.style.left = `${0 / 360 * 100}%`;
+        south.style.left = `${180 / 360 * 100}%`;
+    });
+
+    start.style.display = "none";
+};
+</script>
+
+</body>
+</html>
